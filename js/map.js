@@ -48,6 +48,15 @@
 
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
 
+    function hideMapLoader() {
+      const loader = document.getElementById('mapLoading');
+      if (loader) loader.classList.add('is-hidden');
+    }
+    map.once('idle', hideMapLoader);
+    // Fallback in case 'idle' never fires (e.g. a genuine load error) — long enough
+    // to not mask a slow-but-succeeding tile fetch on a cold CDN cache.
+    setTimeout(hideMapLoader, 25000);
+
     map.on('load', () => {
       map.addSource('bas', { type: 'geojson', data: buildFeatureCollection(rows) });
 

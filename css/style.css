@@ -352,7 +352,26 @@ html, body { height: 100%; overflow: hidden; }
 .viz-row-secondary { grid-template-columns: 1.6fr 1fr; height: 320px; flex-shrink: 0; }
 
 .map-panel { min-height: 0; }
-#map { flex: 1; border-radius: 0 0 var(--radius-lg) var(--radius-lg); min-height: 0; }
+#map { flex: 1; border-radius: 0 0 var(--radius-lg) var(--radius-lg); min-height: 0; position: relative; }
+.map-loading {
+  position: absolute; inset: 0; z-index: 5;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: var(--space-3);
+  background: var(--color-surface-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  transition: opacity 0.25s ease;
+}
+.map-loading.is-hidden { opacity: 0; pointer-events: none; }
+.map-loading-spinner {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  border: 3px solid var(--color-border);
+  border-top-color: var(--color-market);
+  animation: map-spin 0.8s linear infinite;
+}
+@keyframes map-spin { to { transform: rotate(360deg); } }
 .map-legend { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .legend-item {
   display: flex; align-items: center; gap: var(--space-1);
