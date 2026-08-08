@@ -37,8 +37,8 @@
     map = new maplibregl.Map({
       container: 'map',
       style: BA.isDarkMode()
-        ? 'https://tiles.openfreemap.org/styles/dark'
-        : 'https://tiles.openfreemap.org/styles/positron',
+        ? 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'
+        : 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
       center: [-96, 39],
       zoom: 3.2,
       minZoom: 2.4,
@@ -53,9 +53,8 @@
       if (loader) loader.classList.add('is-hidden');
     }
     map.once('idle', hideMapLoader);
-    // Fallback in case 'idle' never fires (e.g. a genuine load error) — long enough
-    // to not mask a slow-but-succeeding tile fetch on a cold CDN cache.
-    setTimeout(hideMapLoader, 25000);
+    // Fallback in case 'idle' never fires (e.g. a genuine load error).
+    setTimeout(hideMapLoader, 10000);
 
     map.on('load', () => {
       map.addSource('bas', { type: 'geojson', data: buildFeatureCollection(rows) });
@@ -122,7 +121,7 @@
 
   BA.rebuildMapStyle = function (rows) {
     if (!BA._map) return;
-    BA._map.setStyle(BA.isDarkMode() ? 'https://tiles.openfreemap.org/styles/dark' : 'https://tiles.openfreemap.org/styles/positron');
+    BA._map.setStyle(BA.isDarkMode() ? 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json' : 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json');
     BA._map.once('styledata', () => {
       if (!BA._map.getSource('bas')) {
         BA._map.addSource('bas', { type: 'geojson', data: buildFeatureCollection(rows) });
