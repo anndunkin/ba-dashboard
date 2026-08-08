@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>US Balancing Authorities — Grid Market Structure Dashboard</title>
+<meta name="description" content="Interactive map and dashboard of 55 US Balancing Authorities, categorized as ISO, RTO, or utility-managed, showing market type, load, and NERC region." />
+
+<!-- Fonts: General Sans (UI/body) + Geist Mono (data/labels) -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+<!-- MapLibre GL -->
+<link href="https://unpkg.com/maplibre-gl@5.16.0/dist/maplibre-gl.css" rel="stylesheet" />
+<script src="https://unpkg.com/maplibre-gl@5.16.0/dist/maplibre-gl.js"></script>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+
+<!-- Lucide Icons -->
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+<link rel="stylesheet" href="css/base.css" />
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<div class="dashboard">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-label="Grid Atlas logo">
+        <path d="M16 2 L16 14 M16 2 L9 9 M16 2 L23 9" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="16" cy="16" r="4" fill="currentColor"/>
+        <path d="M16 20 L16 30 M16 30 L10 25 M16 30 L22 25" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/>
+        <path d="M12 16 L4 16 M4 16 L4 24 M4 16 L9 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"/>
+        <path d="M20 16 L28 16 M28 16 L28 8 M28 16 L23 20" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"/>
+      </svg>
+      <span class="brand-name">Grid Atlas</span>
+    </div>
+
+    <nav class="sidebar-nav" aria-label="Filters">
+      <div class="filter-group">
+        <h3 class="filter-title">Category</h3>
+        <label class="filter-check"><input type="checkbox" class="f-category" value="ISO" checked><span class="chk-swatch swatch-iso"></span>ISO<span class="filter-count" data-count-cat="ISO"></span></label>
+        <label class="filter-check"><input type="checkbox" class="f-category" value="RTO" checked><span class="chk-swatch swatch-rto"></span>RTO<span class="filter-count" data-count-cat="RTO"></span></label>
+        <label class="filter-check"><input type="checkbox" class="f-category" value="Utility BA" checked><span class="chk-swatch swatch-util"></span>Utility BA<span class="filter-count" data-count-cat="Utility BA"></span></label>
+      </div>
+
+      <div class="filter-group">
+        <h3 class="filter-title">Market Type</h3>
+        <label class="filter-check"><input type="checkbox" class="f-market" value="DA+RT" checked><span class="chk-swatch swatch-dart"></span>Day-ahead + Real-time</label>
+        <label class="filter-check"><input type="checkbox" class="f-market" value="WEIM (RT)" checked><span class="chk-swatch swatch-weim"></span>WEIM (Real-time only)</label>
+        <label class="filter-check"><input type="checkbox" class="f-market" value="Bilateral" checked><span class="chk-swatch swatch-bilateral"></span>Bilateral (no market)</label>
+      </div>
+
+      <div class="filter-group">
+        <h3 class="filter-title">NERC Region</h3>
+        <label class="filter-check"><input type="checkbox" class="f-nerc" value="WECC" checked>WECC</label>
+        <label class="filter-check"><input type="checkbox" class="f-nerc" value="SERC" checked>SERC</label>
+        <label class="filter-check"><input type="checkbox" class="f-nerc" value="MRO" checked>MRO</label>
+        <label class="filter-check"><input type="checkbox" class="f-nerc" value="RF" checked>RF</label>
+        <label class="filter-check"><input type="checkbox" class="f-nerc" value="NPCC" checked>NPCC</label>
+        <label class="filter-check"><input type="checkbox" class="f-nerc" value="Texas RE" checked>Texas RE</label>
+      </div>
+
+      <button class="btn-reset" id="btnReset" data-testid="button-reset-filters">
+        <i data-lucide="rotate-ccw"></i> Reset filters
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="btn-methodology" id="btnMethodology" data-testid="button-methodology">
+        <i data-lucide="info"></i> Methodology &amp; sources
+      </button>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" data-testid="sidebar-backdrop"></div>
+
+  <header class="header">
+    <button class="btn-icon sidebar-toggle" id="sidebarToggle" aria-label="Toggle filters" data-testid="button-sidebar-toggle">
+      <i data-lucide="sliders-horizontal"></i>
+    </button>
+    <div class="header-title-group">
+      <h1 class="page-title">US Balancing Authorities</h1>
+      <p class="page-subtitle">Market-driven vs. utility-managed grid footprint · <span id="lastEntityCount">55</span> entities</p>
+    </div>
+    <button class="btn-icon theme-toggle" id="themeToggle" data-theme-toggle aria-label="Switch to dark mode" data-testid="button-theme-toggle">
+      <i data-lucide="moon"></i>
+    </button>
+  </header>
+
+  <main class="main" id="main">
+
+    <!-- KPI row -->
+    <section class="kpi-row" aria-label="Key metrics">
+      <div class="kpi-card" data-testid="card-kpi-total-entities">
+        <span class="kpi-label">Balancing Authorities</span>
+        <span class="kpi-value" id="kpiTotalCount">—</span>
+        <span class="kpi-sub">ISO + RTO + utility BAs, contiguous US</span>
+      </div>
+      <div class="kpi-card" data-testid="card-kpi-total-load">
+        <span class="kpi-label">Combined Peak Load</span>
+        <span class="kpi-value"><span id="kpiTotalLoad">—</span> <span class="kpi-unit">MW</span></span>
+        <span class="kpi-sub">EIA-930 hourly peaks, 2025–2026</span>
+      </div>
+      <div class="kpi-card accent-market" data-testid="card-kpi-market-share">
+        <span class="kpi-label">Market-Driven Load Share</span>
+        <span class="kpi-value"><span id="kpiMarketShare">—</span><span class="kpi-unit">%</span></span>
+        <span class="kpi-sub">ISO/RTO + WEIM participants</span>
+      </div>
+      <div class="kpi-card accent-utility" data-testid="card-kpi-utility-share">
+        <span class="kpi-label">Utility-Managed Load Share</span>
+        <span class="kpi-value"><span id="kpiUtilityShare">—</span><span class="kpi-unit">%</span></span>
+        <span class="kpi-sub">Bilateral, no centralized market</span>
+      </div>
+    </section>
+
+    <!-- Map + charts row -->
+    <section class="viz-row">
+      <div class="panel map-panel" data-testid="panel-map">
+        <div class="panel-header">
+          <h2 class="panel-title">Footprint Map</h2>
+          <div class="map-legend">
+            <span class="legend-item"><span class="legend-dot swatch-iso"></span>ISO</span>
+            <span class="legend-item"><span class="legend-dot swatch-rto"></span>RTO</span>
+            <span class="legend-item"><span class="legend-dot swatch-util"></span>Utility BA</span>
+            <span class="legend-item legend-size">size = peak load</span>
+          </div>
+        </div>
+        <div id="map" data-testid="map-balancing-authorities"></div>
+      </div>
+
+      <div class="panel-stack">
+        <div class="panel chart-panel" data-testid="panel-chart-market-mw">
+          <div class="panel-header">
+            <h2 class="panel-title">Load by Market Type</h2>
+          </div>
+          <div class="chart-canvas-wrap"><canvas id="chartMarketMW" data-testid="chart-market-mw"></canvas></div>
+        </div>
+        <div class="panel chart-panel" data-testid="panel-chart-nerc">
+          <div class="panel-header">
+            <h2 class="panel-title">Entities by NERC Region</h2>
+          </div>
+          <div class="chart-canvas-wrap"><canvas id="chartNerc" data-testid="chart-nerc-region"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="viz-row viz-row-secondary">
+      <div class="panel chart-panel-wide" data-testid="panel-chart-top-load">
+        <div class="panel-header">
+          <h2 class="panel-title">Top 15 Balancing Authorities by Peak Load</h2>
+        </div>
+        <div class="chart-canvas-wrap"><canvas id="chartTopLoad" data-testid="chart-top-load"></canvas></div>
+      </div>
+      <div class="panel chart-panel" data-testid="panel-chart-category-count">
+        <div class="panel-header">
+          <h2 class="panel-title">Entity Count by Category</h2>
+        </div>
+        <div class="chart-canvas-wrap"><canvas id="chartCategoryCount" data-testid="chart-category-count"></canvas></div>
+      </div>
+    </section>
+
+    <!-- Table -->
+    <section class="panel table-panel" data-testid="panel-table">
+      <div class="panel-header table-panel-header">
+        <h2 class="panel-title">All Balancing Authorities</h2>
+        <div class="table-controls">
+          <div class="search-wrap">
+            <i data-lucide="search"></i>
+            <input type="text" id="tableSearch" placeholder="Search name, state, region…" data-testid="input-table-search" />
+          </div>
+          <button class="btn-export" id="btnExportCsv" data-testid="button-export-csv">
+            <i data-lucide="download"></i> Export CSV
+          </button>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table id="baTable" data-testid="table-balancing-authorities">
+          <thead>
+            <tr>
+              <th data-sort="name">Name</th>
+              <th data-sort="category">Category</th>
+              <th data-sort="region">Area Served</th>
+              <th data-sort="peakLoadMW" class="num">Peak Load (MW)</th>
+              <th data-sort="marketTypeShort">Market Type</th>
+              <th data-sort="nercRegion">NERC Region</th>
+            </tr>
+          </thead>
+          <tbody id="baTableBody"></tbody>
+        </table>
+      </div>
+      <p class="table-footnote" id="tableEmptyState" hidden>No balancing authorities match the current filters.</p>
+    </section>
+
+    <footer class="dashboard-footer">
+      <p>Data compiled from <a href="https://www.eia.gov/electricity/930-content/EIA930_Reference_Tables.xlsx" target="_blank" rel="noopener">EIA-930 Reference Tables</a>, <a href="https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/" target="_blank" rel="noopener">EIA-930 hourly balance files</a>, <a href="https://www.nerc.com/globalassets/our-work/assessments/nerc_ltra_2025.pdf" target="_blank" rel="noopener">NERC 2025 Long-Term Reliability Assessment</a>, and FERC electric power markets documentation. See Methodology for full source list and known limitations.</p>
+    </footer>
+  </main>
+</div>
+
+<!-- Methodology modal -->
+<div class="modal-overlay" id="modalOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" data-testid="modal-methodology">
+    <div class="modal-header">
+      <h2 id="modalTitle">Methodology &amp; Sources</h2>
+      <button class="btn-icon" id="modalClose" aria-label="Close" data-testid="button-modal-close"><i data-lucide="x"></i></button>
+    </div>
+    <div class="modal-body">
+      <h3>Scope</h3>
+      <p>This dashboard covers 55 currently operating Balancing Authorities (BAs) in the contiguous United States that report to the Electric Reliability Organization (NERC) framework. Each entity is classified as an <strong>ISO</strong> (Independent System Operator), <strong>RTO</strong> (Regional Transmission Organization), or <strong>Utility BA</strong> (a traditional vertically-integrated utility or federal power marketer operating its own balancing authority area without a centralized wholesale market).</p>
+
+      <h3>Why not exactly "60+"?</h3>
+      <p>EIA's Balancing Authority roster nominally lists around 67 codes, but several no longer correspond to a distinct, independently operating entity as of mid-2026. This dashboard nets those out to the entities that actually balance load and generation today:</p>
+      <ul>
+        <li><strong>Louisiana PSC / LEPA</strong> — no separate EIA balancing authority; Louisiana load sits inside the MISO South region and SWPA's footprint.</li>
+        <li><strong>New Smyrna Beach (NSB)</strong> — retired as a standalone BA on 1/8/2020; now a Florida Municipal Power Pool (FMPP) customer.</li>
+        <li><strong>Lakeland Electric</strong> — pooled inside FMPP, not a separate balancing authority.</li>
+        <li><strong>PowerSouth / AEC</strong> — retired 9/1/2021, absorbed into the Southern Company (SOCO) balancing authority.</li>
+        <li><strong>NYPA and LIPA</strong> — no separate EIA balancing-authority entry; NYISO is the sole New York BA.</li>
+        <li><strong>Platte River Power Authority (PRPA)</strong> — absorbed into the new SPP West BA (SWPW) as a subregion effective 4/1/2026.</li>
+        <li><strong>Colorado Springs Utilities</strong> — takes balancing-authority services from WACM/SPP West; no distinct EIA code.</li>
+        <li><strong>Grand River Dam Authority (GRDA)</strong> — absorbed into the SPP RTO balancing authority since 3/11/2014.</li>
+      </ul>
+      <p>Hawaii and Alaska balancing authorities are excluded because they are electrically islanded and fall outside NERC's six contiguous-US reliability regions used to organize this dashboard.</p>
+
+      <h3>Two major structural changes reflected here (as of Aug 2026)</h3>
+      <ul>
+        <li><strong>SPP RTO West expansion (4/1/2026):</strong> the Southwest Power Pool's RTO footprint expanded into the Western Interconnection. WACM and WAUW (Western Area Power Administration's Rocky Mountain / Upper Great Plains West BAs) retired as separate balancing authorities and were replaced by a new BA, <strong>SWPW</strong> ("Southwest Power Pool West BAA"), which also absorbed PRPA, Colorado Springs Utilities, Basin Electric, Deseret, and MEAN.</li>
+        <li><strong>Black Hills Energy (5/6/2026):</strong> became a new standalone balancing authority, <strong>BHBA</strong>, and joined the Western Energy Imbalance Market (WEIM).</li>
+      </ul>
+
+      <h3>Peak load methodology</h3>
+      <p>Peak load figures are computed as the maximum hourly "Demand (MW) (Adjusted)" value reported by each balancing authority to EIA's <a href="https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/" target="_blank" rel="noopener">EIA-930 six-month hourly balance files</a>, across 2025 and 2026 year-to-date (through Aug 8, 2026). This is a metered grid-operator demand peak, not a utility's self-reported system peak, so figures may differ slightly from company annual reports. Two generation-only BAs (SEPA and GRID) report no native demand to EIA-930 and are shown without a load figure.</p>
+
+      <h3>Market type classification</h3>
+      <ul>
+        <li><strong>Day-ahead + Real-time (DA+RT):</strong> the entity operates or is a full member of an organized wholesale day-ahead and real-time energy market (CAISO, PJM, MISO, SPP, ERCOT, ISO-NE, NYISO).</li>
+        <li><strong>WEIM (Real-time only):</strong> the entity is not an RTO/ISO member but participates in the Western Energy Imbalance Market, a voluntary real-time-only market operated by CAISO. As of mid-2026, 23 BAs outside CAISO across 12 Western states participate. Several of these are beginning to join the day-ahead Extended Day-Ahead Market (EDAM launched spring 2026 with PacifiCorp East/West; Portland General Electric joins fall 2026; BANC, LADWP, PNM, and TID join 2027; IID joins 2028) — this dashboard labels current WEIM participants under "WEIM (RT)" and does not yet reflect EDAM day-ahead status changes.</li>
+        <li><strong>Bilateral:</strong> the entity balances its area through bilateral contracts and its own generation/scheduling, without participating in a centralized day-ahead, real-time, or imbalance market.</li>
+      </ul>
+
+      <h3>NERC reliability regions</h3>
+      <p>NERC currently organizes reliability planning into six regions following its post-2019 consolidation: WECC, NPCC, MRO, RF (ReliabilityFirst), SERC, and Texas RE. Source: <a href="https://www.nerc.com/globalassets/our-work/assessments/nerc_ltra_2025.pdf" target="_blank" rel="noopener">NERC 2025 Long-Term Reliability Assessment</a>.</p>
+
+      <h3>Primary sources</h3>
+      <ul>
+        <li><a href="https://www.eia.gov/electricity/930-content/EIA930_Reference_Tables.xlsx" target="_blank" rel="noopener">EIA-930 Reference Tables</a> (balancing authority roster)</li>
+        <li><a href="https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/" target="_blank" rel="noopener">EIA-930 six-month hourly balance files</a> (peak load computation)</li>
+        <li><a href="https://www.nerc.com/globalassets/our-work/assessments/nerc_ltra_2025.pdf" target="_blank" rel="noopener">NERC 2025 Long-Term Reliability Assessment</a> (NERC region assignment)</li>
+        <li><a href="https://www.ferc.gov/electric-power-markets" target="_blank" rel="noopener">FERC Electric Power Markets</a> (ISO/RTO market structure)</li>
+        <li><a href="https://www.westerneim.com/Pages/AboutWEIM.aspx" target="_blank" rel="noopener">Western EIM program</a> (WEIM participant roster)</li>
+      </ul>
+      <p class="modal-note">Per-entity source links are available in the data table tooltips and underlying dataset. This is a research compilation and may contain gaps or approximations — see individual entity notes for flagged estimates (e.g., Portland General Electric's peak load is an approximation pending direct EIA-930 confirmation).</p>
+    </div>
+  </div>
+</div>
+
+<script src="js/data-loader.js"></script>
+<script src="js/map.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/table.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
