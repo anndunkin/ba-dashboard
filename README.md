@@ -32,6 +32,8 @@ Static HTML/CSS/JS. No build step required.
 - [Chart.js](https://www.chartjs.org/) for charts
 - [Lucide](https://lucide.dev/) icons
 
+The CDN copies of these libraries are pinned to exact versions with `integrity` hashes in `index.html`. When updating one, change the version and the hash together, or the browser will refuse to load it.
+
 ## Running locally
 
 Serve the directory with any static file server, e.g.:
