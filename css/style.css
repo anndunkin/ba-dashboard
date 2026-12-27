@@ -272,6 +272,8 @@ html, body { height: 100%; overflow: hidden; }
 .btn-icon:hover { background: var(--color-surface-offset); color: var(--color-text); }
 .btn-icon i { width: 18px; height: 18px; }
 .sidebar-toggle { display: none; }
+/* Mobile overlay only; if displayed on desktop it takes a grid row and squeezes the sidebar. */
+.sidebar-backdrop { display: none; }
 
 .main {
   grid-column: 2;
